@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.can_view_creator(creator uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT true $$;
+COMMENT ON COLUMN public.account_settings.birth_date IS 'DEPRECATED: owner requested no age information; not collected by app';
+COMMENT ON COLUMN public.account_settings.block_minors IS 'DEPRECATED: age restrictions disabled by owner because age is not collected';

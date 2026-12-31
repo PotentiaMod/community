@@ -45,3 +45,7 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+## Community architecture
+- Community entries use one projects table with kind-specific formats; all files stay in private storage so age access rules cover both pages and downloads.
+- Account safety data is owner-only and public account pages expose no profile attributes, respecting the owner's sign-in-only preference.

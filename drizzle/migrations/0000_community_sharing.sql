@@ -1,0 +1,28 @@
+CREATE TABLE public.account_settings (user_id uuid PRIMARY KEY, birth_date date, block_minors boolean NOT NULL DEFAULT false);
+GRANT SELECT, INSERT, UPDATE ON public.account_settings TO authenticated; GRANT ALL ON public.account_settings TO service_role;
+ALTER TABLE public.account_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY settings_read ON public.account_settings FOR SELECT TO authenticated USING (user_id=(select auth.uid()));
+CREATE POLICY settings_insert ON public.account_settings FOR INSERT TO authenticated WITH CHECK (user_id=(select auth.uid()));
+CREATE POLICY settings_update ON public.account_settings FOR UPDATE TO authenticated USING (user_id=(select auth.uid())) WITH CHECK (user_id=(select auth.uid()));
+CREATE FUNCTION public.validate_birth_date() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NEW.birth_date > CURRENT_DATE OR NEW.birth_date < DATE '1900-01-01' THEN RAISE EXCEPTION 'Enter a valid birth date'; END IF; IF TG_OP='UPDATE' AND OLD.birth_date IS NOT NULL AND NEW.birth_date IS DISTINCT FROM OLD.birth_date THEN RAISE EXCEPTION 'Birth date cannot be changed after being set'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER validate_account_age BEFORE INSERT OR UPDATE ON public.account_settings FOR EACH ROW EXECUTE FUNCTION public.validate_birth_date();
+CREATE FUNCTION public.can_view_creator(creator uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT creator IS NULL OR creator=auth.uid() OR NOT EXISTS(SELECT 1 FROM public.account_settings WHERE user_id=creator AND block_minors) OR EXISTS(SELECT 1 FROM public.account_settings WHERE user_id=auth.uid() AND birth_date <= (CURRENT_DATE - interval '18 years')::date) $$;
+REVOKE ALL ON FUNCTION public.can_view_creator(uuid) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.can_view_creator(uuid) TO anon,authenticated,service_role;
+CREATE TABLE public.projects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid, title text NOT NULL CHECK(char_length(title) BETWEEN 1 AND 100), description text NOT NULL DEFAULT '' CHECK(char_length(description)<=5000), kind text NOT NULL DEFAULT 'project' CHECK(kind IN ('project','extension','mod')), label text NOT NULL DEFAULT 'General' CHECK(label IN ('General','Teen','Horror')), file_path text, file_format text NOT NULL DEFAULT 'SB3' CHECK(file_format IN ('SB3','POT','JS')), cover text NOT NULL DEFAULT 'fox', created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX projects_owner_created ON public.projects(owner_id,created_at DESC); CREATE INDEX projects_kind_created ON public.projects(kind,created_at DESC); CREATE INDEX projects_label ON public.projects(label); CREATE UNIQUE INDEX projects_file_path ON public.projects(file_path);
+GRANT SELECT ON public.projects TO anon; GRANT SELECT,INSERT,UPDATE,DELETE ON public.projects TO authenticated; GRANT ALL ON public.projects TO service_role;
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+CREATE POLICY projects_read ON public.projects FOR SELECT TO anon,authenticated USING(public.can_view_creator(owner_id));
+CREATE POLICY projects_create ON public.projects FOR INSERT TO authenticated WITH CHECK(owner_id=(select auth.uid()) AND file_path IS NOT NULL AND split_part(file_path,'/',1)=(select auth.uid())::text AND ((kind='project' AND file_format IN ('POT','SB3')) OR (kind IN ('extension','mod') AND file_format='JS')));
+CREATE POLICY projects_update ON public.projects FOR UPDATE TO authenticated USING(owner_id=(select auth.uid())) WITH CHECK(owner_id=(select auth.uid()) AND split_part(file_path,'/',1)=(select auth.uid())::text);
+CREATE POLICY projects_delete ON public.projects FOR DELETE TO authenticated USING(owner_id=(select auth.uid()));
+CREATE POLICY community_file_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='community-files' AND (storage.foldername(name))[1]=(select auth.uid())::text AND lower(storage.extension(name)) IN ('sb3','pot','js'));
+CREATE POLICY community_file_read ON storage.objects FOR SELECT TO anon,authenticated USING(bucket_id='community-files' AND ((storage.foldername(name))[1]=(select auth.uid())::text OR EXISTS(SELECT 1 FROM public.projects WHERE file_path=name AND public.can_view_creator(owner_id))));
+CREATE POLICY community_file_delete ON storage.objects FOR DELETE TO authenticated USING(bucket_id='community-files' AND (storage.foldername(name))[1]=(select auth.uid())::text);
+INSERT INTO public.projects(id,title,description,label,cover,file_format) VALUES
+('00000000-0000-4000-8000-000000000001','Little World, Big Adventure','An original showcase concept: explore a colorful floating world. Upload your own project to make it playable.','General','fox','SB3'),
+('00000000-0000-4000-8000-000000000002','Neon Drift','A neon racing showcase concept. No project file is attached.','General','neon','POT'),
+('00000000-0000-4000-8000-000000000003','Moonlight Valley','A peaceful pixel-world showcase concept. No project file is attached.','General','moon','SB3'),
+('00000000-0000-4000-8000-000000000004','The Last Signal','A mysterious space adventure showcase concept. No project file is attached.','Teen','space','POT'),
+('00000000-0000-4000-8000-000000000005','After Hours','A spooky game showcase concept. No project file is attached.','Horror','horror','SB3'),
+('00000000-0000-4000-8000-000000000006','Cloud Runner','A sky-high platforming showcase concept. No project file is attached.','General','cloud','SB3');

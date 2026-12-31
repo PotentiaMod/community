@@ -1,0 +1,9 @@
+import { useEffect, useState } from 'react';
+import JSZip from 'jszip';
+import { z } from 'zod';
+const manifestSchema = z.object({ targets:z.array(z.object({ name:z.string(), isStage:z.boolean().optional(), blocks:z.record(z.string(),z.unknown()).optional(), costumes:z.array(z.object({ name:z.string() })).optional() })) });
+export function ProjectInspector({ blob, format }: { blob: Blob; format:string }) {
+ const [content,setContent] = useState('Reading file…');
+ useEffect(() => { let active=true; async function inspect() { try { if(format==='JS') { const text=await blob.text(); if(active) setContent(text); return; } const zip=await JSZip.loadAsync(blob); const manifest=zip.file('project.json'); if(!manifest) throw new Error('This file does not contain a Scratch project.json manifest.'); const parsed=manifestSchema.parse(JSON.parse(await manifest.async('string'))); if(active) setContent(parsed.targets.map(t => `${t.isStage ? 'Stage' : 'Sprite'}: ${t.name}\nBlocks: ${Object.keys(t.blocks ?? {}).length}\nCostumes: ${t.costumes?.map(c => c.name).join(', ') || 'None'}`).join('\n\n')); } catch { if(active) setContent('This file cannot be inspected as a standard Scratch archive. Download it to open in its compatible editor.'); } } void inspect(); return () => { active=false; }; },[blob,format]);
+ return <section className="form-card max-w-none"><h2 className="text-xl font-bold mb-4">{format === 'JS' ? 'JavaScript source' : 'Project contents'}</h2><pre className="text-xs whitespace-pre-wrap overflow-auto max-h-96 bg-muted p-5 rounded-lg">{content}</pre><p className="form-hint">{format === 'JS' ? 'Source preview only. This website does not execute uploaded JavaScript.' : 'Local file inspection, not a running Scratch player. Download the project to run it in a compatible Scratch or PotentiaMod editor.'}</p></section>;
+}

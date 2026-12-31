@@ -1,0 +1,11 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { Puzzle, Code2, ArrowUpRight } from 'lucide-react';
+import { projectsQuery } from '@/lib/community';
+import { useAccount } from './community-shell';
+import { UploadForm } from './upload-form';
+import { ProjectCard } from './project-card';
+export function LibraryPage({ kind }: { kind:'extension' | 'mod' }) {
+ const { user } = useAccount(); const { data } = useSuspenseQuery(projectsQuery(kind,'','','',user?.id));
+ const extension = kind === 'extension';
+ return <div className="inner-page"><div className="library-header"><div><div className="eyebrow">{extension ? <Puzzle size={14}/> : <Code2 size={14}/>}THE CREATOR TOOLKIT</div><h1>{extension ? 'Extend the possibilities.' : 'Your code. Your rules.'}</h1><p className="page-intro">{extension ? 'Give your projects new superpowers. Discover, create and share custom TurboWarp extensions.' : 'Experiment beyond the blocks. Create and share custom JavaScript mods with the PotentiaMod community.'}</p></div><a href="#create" className="primary-button">{extension ? 'Create an extension' : 'Create a mod'}<ArrowUpRight size={17}/></a></div><div className="library-info"><h2>{extension ? 'Built for TurboWarp' : 'Made for experimentation'}</h2><p>{extension ? 'Use the starter code below or upload your own .js file. After downloading, load it through TurboWarp’s custom extension option in a trusted environment.' : 'Upload existing code or write a new mod below. Mods are shared as source files, not run inside PotentiaMod.'} Always review third-party JavaScript before running it.</p></div><h2 className="text-xl font-bold mb-5">Community {extension ? 'extensions' : 'mods'}</h2>{data.length ? <div className="project-grid">{data.map(project => <ProjectCard key={project.id} project={project}/>)}</div> : <div className="empty-state"><Puzzle size={30}/><h3>The next great idea could be yours.</h3><p>Be the first to share a {extension ? 'TurboWarp extension' : 'JavaScript mod'}.</p></div>}<section id="create" className="mt-12"><h2 className="text-2xl font-bold">{extension ? 'Create or upload an extension' : 'Create or upload a JavaScript mod'}</h2><UploadForm kind={kind}/></section></div>;
+}
