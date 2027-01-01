@@ -1,14 +1,16 @@
-# Welcome to your Lovable project
+# PotentiaMod Community Hub
+
+Build a PotentiaMod community website where users can upload and view Scratch projects in POT and SB3 file formats. Allow logins via Google, Discord, GitHub, or Lovable, and provide both light and dark mode options. Include dedicated pages for creating and uploading TurboWarp extensions and custom JavaScript mods. Implement a labeling system for projects (General, Teen, Horror) and add account settings that allow blocking minors (ages 17 and under) from accessing user profiles and project pages.
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/ffda11c6-67db-4261-b519-5ece8d8bba61).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +22,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
